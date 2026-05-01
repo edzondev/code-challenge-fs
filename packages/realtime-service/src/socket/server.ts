@@ -14,12 +14,15 @@ export function createSocketServer(httpServer: HttpServer): IoServer {
   io.on('connection', (socket) => {
     console.log(`[ws] client connected    ${socket.id}`);
 
-    socket.on('subscribe_call', (_callId) => {
-      // TODO: socket.join(_callId);
+    // Every client auto-joins the global room for table-level updates
+    socket.join('calls:all');
+
+    socket.on('subscribe_call', (callId) => {
+      socket.join(callId);
     });
 
-    socket.on('unsubscribe_call', (_callId) => {
-      // TODO: socket.leave(_callId);
+    socket.on('unsubscribe_call', (callId) => {
+      socket.leave(callId);
     });
 
     socket.on('disconnect', () => {
@@ -32,6 +35,6 @@ export function createSocketServer(httpServer: HttpServer): IoServer {
 
 export function broadcastStatusUpdate(update: CallStatusUpdate): void {
   if (!io) return;
-  // TODO: io.to(update.callId).emit('call_status_update', update);
-  io.emit('call_status_update', update); // naive – replace with room-based
+  // Emit to the specific call room (detail view) AND the global room (table)
+  io.to(update.callId).to('calls:all').emit('call_status_update', update);
 }

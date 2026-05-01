@@ -13,7 +13,7 @@ export default function DashboardPage() {
   const [filters, setFilters] = useState<CallFilters>({ status: 'all' });
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
 
-  const { calls, loading } = useCalls(filters);
+  const { calls, loading, error, connected } = useCalls(filters);
   const { events, loading: eventsLoading } = useCallEvents(selectedCallId);
 
   return (
@@ -26,10 +26,17 @@ export default function DashboardPage() {
             <p className="text-xs text-gray-500">Call Center Dashboard</p>
           </div>
 
-          {/* TODO: show green dot + "Live" text when Socket.io is connected */}
-          <span className="inline-flex items-center gap-1.5 text-xs text-gray-400">
-            <span className="w-2 h-2 rounded-full bg-gray-300" />
-            Not connected
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs ${
+              connected ? 'text-green-600' : 'text-gray-400'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                connected ? 'bg-green-500' : 'bg-gray-300'
+              }`}
+            />
+            {connected ? 'Live' : 'Not connected'}
           </span>
         </div>
       </header>
@@ -38,6 +45,13 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto px-6 py-6 space-y-5">
         {/* Stats */}
         <StatsBar calls={calls} />
+
+        {/* Error banner */}
+        {error && (
+          <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
 
         {/* Filters */}
         <div className="flex items-center justify-between">

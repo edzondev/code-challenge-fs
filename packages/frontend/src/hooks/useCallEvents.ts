@@ -1,16 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { CallEvent } from '../types';
-import { MOCK_EVENTS } from '../mocks/data';
+import { useState, useEffect, useCallback } from 'react';
+import { CallEvent, CallStatusUpdate } from '../types';
+import { fetchCallEvents } from '../lib/api';
+import { getSocket, subscribeToCall, unsubscribeFromCall } from '../lib/socket';
 
-/**
- * Returns the event history for a specific call.
- * TODO: replace mock data with a real API call.
- */
 export function useCallEvents(callId: string | null) {
   const [events, setEvents] = useState<CallEvent[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const load = useCallback(() => {
+    if (!callId) return;
+    setLoading(true);
+    fetchCallEvents(callId)
+      .then(setEvents)
+      .catch(() => setEvents([]))
+      .finally(() => setLoading(false));
+  }, [callId]);
 
   useEffect(() => {
     if (!callId) {
@@ -18,15 +24,24 @@ export function useCallEvents(callId: string | null) {
       return;
     }
 
-    setLoading(true);
-    // TODO: replace with fetchCallEvents(callId)
-    const t = setTimeout(() => {
-      setEvents(MOCK_EVENTS[callId] ?? []);
-      setLoading(false);
-    }, 200);
+    load();
 
-    return () => clearTimeout(t);
-  }, [callId]);
+    const socket = getSocket();
+    subscribeToCall(callId);
+
+    // Re-fetch event history whenever this call changes
+    const onUpdate = (update: CallStatusUpdate) => {
+      if (update.callId !== callId) return;
+      load();
+    };
+
+    socket.on('call_status_update', onUpdate);
+
+    return () => {
+      socket.off('call_status_update', onUpdate);
+      unsubscribeFromCall(callId);
+    };
+  }, [callId, load]);
 
   return { events, loading };
 }

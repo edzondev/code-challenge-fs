@@ -9,8 +9,10 @@ import type {
 export type { CallStatus, CallStatusUpdate, CallType, EventPayload, QueueId };
 
 export interface CallFilters {
-  status?: CallStatus;
+  status?: CallStatus | 'all';
   queueId?: QueueId;
+  limit?: number;
+  cursor?: string;
 }
 
 export class Call {
@@ -21,6 +23,11 @@ export class Call {
     public readonly queueId: QueueId,
     public readonly startTime: Date,
     public endTime?: Date,
+    public flags: string[] = [],
+    public agentId?: string,
+    public slaDeadline?: Date,
+    public lastRoutedAt?: Date,
+    public holdStartedAt?: Date,
   ) {}
 }
 
